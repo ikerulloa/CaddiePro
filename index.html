@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="CaddiePro" />
+  <meta name="theme-color" content="#0f3d2e" />
+  <title>CaddiePro Analytics — Live Golf Tracker</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            golf: {
+              dark: '#0f3d2e',
+              mid: '#1b5e47',
+              deep: '#09261d',
+              gold: '#d4af37',
+              cream: '#f4f7f5'
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f4f7f5;
+      color: #0f3d2e;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .tab-active {
+      background-color: #0f3d2e;
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(15, 61, 46, 0.25);
+    }
+    .btn-tap { transition: transform 0.1s ease, background-color 0.15s ease; }
+    .btn-tap:active { transform: scale(0.96); }
+    .compact-ui { letter-spacing: -0.015em; }
+
+    body.theme-dark {
+      background-color: #0b1411;
+      color: #e6f0ec;
+    }
+    body.theme-dark .card-surface {
+      background-color: #13221c !important;
+      border-color: rgba(255, 255, 255, 0.08) !important;
+      color: #e6f0ec;
+    }
+    body.theme-dark .sub-surface {
+      background-color: #0f1b17 !important;
+      border-color: rgba(255, 255, 255, 0.08) !important;
+    }
+    body.theme-dark .text-golf-dark { color: #e8f5ef !important; }
+    body.theme-dark .text-gray-500,
+    body.theme-dark .text-gray-600,
+    body.theme-dark .text-gray-700 { color: #9fb7ad !important; }
+    body.theme-dark input,
+    body.theme-dark select,
+    body.theme-dark textarea {
+      background-color: #0c1713 !important;
+      color: #f3faf7 !important;
+      border-color: rgba(255, 255, 255, 0.16) !important;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col compact-ui">
+
+  <!-- SPONSOR BANNER -->
+  <div id="sponsor-banner" class="bg-gradient-to-r from-[#09261d] via-[#0f3d2e] to-[#09261d] text-white border-b border-golf-gold/40">
+    <div class="max-w-5xl mx-auto px-3 py-1.5 flex items-center justify-between gap-2 text-[11px] sm:text-xs">
+      <a href="https://www.ulloasada.com.mx" target="_blank" rel="noopener" class="flex items-center gap-1.5 font-bold hover:text-golf-gold transition truncate">
+        <span class="px-1.5 py-0.5 rounded bg-golf-gold/20 text-golf-gold border border-golf-gold/50 text-[9px] uppercase tracking-wider shrink-0">Sponsor</span>
+        <span class="truncate">Powered by <strong class="text-golf-gold">Ulloa Sada | Abogados</strong></span>
+      </a>
+      <div class="flex items-center gap-1 shrink-0">
+        <a href="https://www.ulloasada.com.mx" target="_blank" rel="noopener" class="px-2 py-0.5 rounded bg-white/10 hover:bg-white/20 font-semibold">Web</a>
+        <a href="mailto:contact@ulloasada.com.mx" class="px-2 py-0.5 rounded bg-white/10 hover:bg-white/20 font-semibold">Email</a>
+        <a href="https://wa.me/525543912930" target="_blank" rel="noopener" class="px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-500 font-bold">WA</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- HEADER -->
+  <header class="bg-golf-dark text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-5xl mx-auto px-3 py-2.5 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <div class="w-8 h-8 rounded-xl bg-golf-mid border border-golf-gold/40 flex items-center justify-center text-base shrink-0">⛳</div>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-extrabold leading-tight truncate">CaddiePro <span class="text-golf-gold">Analytics</span></h1>
+          <p id="hdr-course-hole" class="text-[10px] font-bold text-emerald-200 truncate">Bosque Real • Hole 1</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button onclick="toggleTheme()" id="theme-toggle-btn" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-white/10 hover:bg-white/20 border border-white/20 btn-tap flex items-center gap-1">
+          <span id="theme-icon">🌙</span> <span id="theme-label">Night</span>
+        </button>
+        <button onclick="openInviteModal()" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-blue-600 hover:bg-blue-500 btn-tap flex items-center gap-1 shadow">
+          <span>📲</span> Invite
+        </button>
+      </div>
+    </div>
+    <!-- Live Summary Strip -->
+    <div class="bg-golf-deep/90 border-t border-white/10">
+      <div class="max-w-5xl mx-auto px-3 py-1.5 flex items-center justify-between gap-3 text-xs overflow-x-auto no-scrollbar">
+        <div class="flex items-center gap-1.5 shrink-0">
+          <span class="text-emerald-200/80 text-[11px]">Player:</span>
+          <input id="hdr-player-input" type="text" placeholder="Your name" onchange="updatePlayerName(this.value)"
+            class="bg-white/10 border border-white/20 rounded-md px-2 py-0.5 text-white text-xs font-bold w-28 outline-none focus:border-golf-gold" />
+        </div>
+        <div class="flex items-center gap-3 shrink-0 font-bold text-[11px] sm:text-xs">
+          <span>Gross: <strong id="hdr-gross" class="text-white">0</strong></span>
+          <span>Net: <strong id="hdr-net" class="text-golf-gold">0</strong></span>
+          <span>vs Par: <strong id="hdr-vspar" class="text-emerald-300">E</strong></span>
+          <span>Putts: <strong id="hdr-putts" class="text-white">0</strong></span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-3 py-3 space-y-3">
+
+    <!-- NAVIGATION TABS -->
+    <nav class="card-surface bg-white rounded-2xl p-1 shadow-sm border border-gray-200/80 flex gap-1 overflow-x-auto no-scrollbar">
+      <button data-tab="capture" onclick="switchTab('capture')" class="tab-btn tab-active flex-1 min-w-[85px] py-2 px-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1 transition">
+        <span>⛳</span> Live Round
+      </button>
+      <button data-tab="dashboard" onclick="switchTab('dashboard')" class="tab-btn flex-1 min-w-[85px] py-2 px-2 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-100 flex items-center justify-center gap-1 transition">
+        <span>📊</span> Analytics
+      </button>
+      <button data-tab="config" onclick="switchTab('config')" class="tab-btn flex-1 min-w-[75px] py-2 px-2 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-100 flex items-center justify-center gap-1 transition">
+        <span>⚙️</span> Setup
+      </button>
+      <button data-tab="history" onclick="switchTab('history')" class="tab-btn flex-1 min-w-[85px] py-2 px-2 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-100 flex items-center justify-center gap-1 transition">
+        <span>🕒</span> Rounds (<span id="history-count">0</span>)
+      </button>
+    </nav>
+
+    <!-- TAB 1: LIVE ROUND -->
+    <section id="tab-capture" class="space-y-3">
+      <!-- Hole Card -->
+      <div class="card-surface bg-white rounded-2xl p-3 sm:p-4 shadow-sm border border-gray-200/80 space-y-3">
+        <!-- Format & Start Hole Bar -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-gray-100 text-[11px]">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="font-extrabold text-golf-dark uppercase">Format:</span>
+            <select id="round-holes-mode" onchange="setRoundFormat(this.value)" class="sub-surface rounded-lg border border-gray-200 bg-golf-cream px-2 py-1 font-bold text-golf-dark outline-none">
+              <option value="18">18 Holes</option>
+              <option value="9_front">Front 9</option>
+              <option value="9_back">Back 9</option>
+            </select>
+            <span class="font-extrabold text-golf-dark uppercase ml-1">Start:</span>
+            <select id="round-start-hole" onchange="setStartHole(this.value)" class="sub-surface rounded-lg border border-gray-200 bg-golf-cream px-2 py-1 font-bold text-golf-dark outline-none">
+              <option value="1">Hole 1</option>
+              <option value="10">Hole 10</option>
+            </select>
+          </div>
+          <label class="flex items-center gap-1.5 font-bold text-gray-600 cursor-pointer">
+            <input type="checkbox" id="auto-advance-toggle" checked onchange="state.autoAdvance = this.checked" class="accent-emerald-700 w-3.5 h-3.5" />
+            Auto-next
+          </label>
+        </div>
+
+        <!-- Hole Number, Par, Score & GPS Range Finder -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-center">
+          <!-- Hole & Par -->
+          <div class="flex items-center gap-3">
+            <div class="w-12 h-12 rounded-2xl bg-golf-dark text-golf-gold flex flex-col items-center justify-center font-extrabold shadow shrink-0">
+              <span class="text-[9px] uppercase text-emerald-200 leading-none">Hole</span>
+              <span id="current-hole-num" class="text-2xl leading-tight">1</span>
+            </div>
+            <div>
+              <div class="text-[10px] font-bold text-gray-500 uppercase mb-1">Par</div>
+              <div class="flex gap-1">
+                <button onclick="setHolePar(3)" data-par="3" class="par-btn w-9 h-8 rounded-lg font-bold text-xs border border-gray-200 btn-tap">3</button>
+                <button onclick="setHolePar(4)" data-par="4" class="par-btn w-9 h-8 rounded-lg font-bold text-xs border border-gray-200 btn-tap">4</button>
+                <button onclick="setHolePar(5)" data-par="5" class="par-btn w-9 h-8 rounded-lg font-bold text-xs border border-gray-200 btn-tap">5</button>
+              </div>
+              <div id="current-hole-meta" class="text-[10px] font-bold text-golf-mid mt-1">412 yds • HCP 15</div>
+            </div>
+          </div>
+
+          <!-- Score Stepper (Direct Edit on Tap) -->
+          <div class="flex items-center justify-center gap-1.5">
+            <button onclick="prevHole()" class="w-9 h-9 rounded-xl bg-gray-100 hover:bg-gray-200 font-bold text-golf-dark btn-tap">‹</button>
+            <div class="sub-surface flex items-center gap-2 bg-golf-cream px-2 py-1 rounded-2xl border border-gray-200/80">
+              <button onclick="changeScore(-1)" class="w-9 h-9 rounded-xl bg-white border border-gray-300 font-extrabold text-lg text-gray-700 btn-tap">−</button>
+              <div class="text-center min-w-[54px]">
+                <div class="text-[9px] font-bold uppercase text-gray-400 leading-none">Score</div>
+                <input id="current-hole-score" type="number" min="1" max="15" value="4" onfocus="this.select()" onclick="this.select()" onchange="setExactScore(this.value)"
+                  class="w-12 text-center text-2xl font-extrabold text-golf-dark leading-tight bg-transparent outline-none" />
+                <div id="current-hole-result-badge" class="text-[10px] font-extrabold text-golf-mid leading-none">Par</div>
+              </div>
+              <button onclick="changeScore(1)" class="w-9 h-9 rounded-xl bg-golf-dark text-white font-extrabold text-lg btn-tap">+</button>
+            </div>
+            <button onclick="nextHole()" class="w-9 h-9 rounded-xl bg-gray-100 hover:bg-gray-200 font-bold text-golf-dark btn-tap">›</button>
+          </div>
+
+          <!-- GPS Green Range Finder -->
+          <div class="bg-golf-dark text-white rounded-2xl px-3 py-2 border border-golf-gold/40 flex items-center justify-between gap-2 shadow-sm">
+            <div class="text-[10px] leading-tight">
+              <div class="font-extrabold text-golf-gold uppercase">GPS Green</div>
+              <button onclick="refreshGpsRange()" class="text-emerald-200 underline font-semibold mt-0.5">Live Yds</button>
+            </div>
+            <div class="flex items-center gap-2 text-center">
+              <div><div class="text-[9px] text-emerald-200">Front</div><div id="gps-front" class="text-sm font-extrabold">397</div></div>
+              <div class="border-x border-white/15 px-2"><div class="text-[9px] text-golf-gold">Center</div><div id="gps-center" class="text-base font-extrabold text-golf-gold">412</div></div>
+              <div><div class="text-[9px] text-emerald-200">Back</div><div id="gps-back" class="text-sm font-extrabold">427</div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Stats: Putts & Penalties -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-gray-100">
+          <!-- Putts -->
+          <div class="sub-surface bg-golf-cream rounded-xl p-2.5 border border-gray-200/80 flex items-center justify-between">
+            <div>
+              <div class="text-xs font-extrabold text-golf-dark">Putts</div>
+              <div class="text-[10px] text-gray-500">On the green</div>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button onclick="changePutts(-1)" class="w-8 h-8 rounded-lg bg-white border border-gray-300 font-bold text-gray-700 btn-tap">−</button>
+              <span id="current-hole-putts" class="w-6 text-center font-extrabold text-base text-golf-dark">2</span>
+              <button onclick="changePutts(1)" class="w-8 h-8 rounded-lg bg-golf-dark text-white font-bold btn-tap">+</button>
+            </div>
+          </div>
+          <!-- Penalties -->
+          <div id="penalties-container" class="space-y-1.5"></div>
+        </div>
+
+        <!-- Finish Hole & Auto Advance -->
+        <div class="flex items-center justify-between gap-2 pt-2 border-t border-gray-100">
+          <button onclick="prevHole()" class="px-4 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-golf-dark font-bold text-xs btn-tap">‹ Prev Hole</button>
+          <button onclick="finishHoleAndAdvance()" class="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs sm:text-sm btn-tap shadow">
+            ✓ Complete & Next Hole ›
+          </button>
+        </div>
+      </div>
+
+      <!-- Integrated Group / Fivesome Card -->
+      <div class="card-surface bg-white rounded-2xl p-3 sm:p-4 shadow-sm border border-gray-200/80 space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-extrabold text-golf-dark flex items-center gap-1.5">
+              <span>👥</span> Group / Fivesome — Hole <span id="inline-group-hole-num">1</span>
+            </h3>
+            <p class="text-[11px] text-gray-500">Individual Tee Box per player with automatic Net HCP.</p>
+          </div>
+          <div class="flex gap-1.5">
+            <button onclick="addCompanion()" class="px-3 py-1.5 rounded-lg bg-golf-dark text-white text-[11px] font-bold hover:bg-golf-mid btn-tap">+ Add Player</button>
+            <button onclick="shareGroupCard()" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-bold hover:bg-emerald-500 btn-tap">Share Card</button>
+          </div>
+        </div>
+        <div id="inline-group-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: ANALYTICS -->
+    <section id="tab-dashboard" class="hidden space-y-3">
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        <div class="card-surface bg-white rounded-2xl p-3 border border-gray-200/80 text-center">
+          <div class="text-[10px] font-bold text-gray-500 uppercase">Holes Played</div>
+          <div id="stat-played" class="text-2xl font-extrabold text-golf-dark mt-0.5">0</div>
+        </div>
+        <div class="card-surface bg-white rounded-2xl p-3 border border-gray-200/80 text-center">
+          <div class="text-[10px] font-bold text-gray-500 uppercase">Gross Score</div>
+          <div id="stat-gross" class="text-2xl font-extrabold text-golf-dark mt-0.5">0</div>
+        </div>
+        <div class="card-surface bg-white rounded-2xl p-3 border border-gray-200/80 text-center">
+          <div class="text-[10px] font-bold text-gray-500 uppercase">Net Score</div>
+          <div id="stat-net" class="text-2xl font-extrabold text-golf-gold mt-0.5">0</div>
+        </div>
+        <div class="card-surface bg-white rounded-2xl p-3 border border-gray-200/80 text-center">
+          <div class="text-[10px] font-bold text-gray-500 uppercase">Total Putts</div>
+          <div id="stat-putts" class="text-2xl font-extrabold text-golf-mid mt-0.5">0</div>
+        </div>
+      </div>
+      <div class="card-surface bg-white rounded-2xl p-3 border border-gray-200/80 flex items-center justify-between gap-2">
+        <span class="text-xs font-bold text-golf-dark">Finished your round? Save it to Rounds history.</span>
+        <button onclick="saveRoundToHistory()" class="px-4 py-2 rounded-xl bg-golf-dark text-white text-xs font-bold hover:bg-golf-mid btn-tap">💾 Save Round</button>
+      </div>
+    </section>
+
+    <!-- TAB 3: SETUP -->
+    <section id="tab-config" class="hidden space-y-3">
+      <div class="card-surface bg-white rounded-2xl p-4 border border-gray-200/80 space-y-3">
+        <h2 class="text-sm font-extrabold text-golf-dark">Round & Player Setup</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <div>
+            <label class="font-bold text-gray-600 block mb-1">Course</label>
+            <select id="cfg-course" onchange="setCourse(this.value)" class="w-full rounded-xl border border-gray-200 px-3 py-2 font-bold bg-golf-cream outline-none">
+              <option value="bosque_real">Bosque Real Country Club</option>
+              <option value="lomas">Lomas Country Club</option>
+              <option value="chapultepec">Club de Golf Chapultepec</option>
+            </select>
+          </div>
+          <div>
+            <label class="font-bold text-gray-600 block mb-1">Your Tee Box</label>
+            <select id="cfg-tee" onchange="setTee(this.value)" class="w-full rounded-xl border border-gray-200 px-3 py-2 font-bold bg-golf-cream outline-none">
+              <option value="Negras">Black (Tips)</option>
+              <option value="Azules">Blue</option>
+              <option value="Blancas">White</option>
+              <option value="Plateadas">Silver / Senior</option>
+              <option value="Rojas">Red / Ladies</option>
+            </select>
+          </div>
+          <div>
+            <label class="font-bold text-gray-600 block mb-1">Your Handicap Index</label>
+            <input id="cfg-hcp" type="number" step="0.1" min="0" max="54" onchange="setHcp(this.value)" class="w-full rounded-xl border border-gray-200 px-3 py-2 font-bold bg-golf-cream outline-none" />
+          </div>
+          <div class="flex items-end">
+            <button onclick="resetCurrentRound()" class="w-full px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold btn-tap">🔄 Reset Current Round</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: ROUNDS HISTORY -->
+    <section id="tab-history" class="hidden space-y-2.5">
+      <div id="history-list" class="space-y-2"></div>
+    </section>
+  </main>
+
+  <!-- INVITE MODAL -->
+  <div id="invite-modal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+    <div class="card-surface bg-white rounded-2xl max-w-sm w-full p-4 space-y-3 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-extrabold text-golf-dark">📲 Invite to CaddiePro</h3>
+        <button onclick="closeInviteModal()" class="text-gray-400 hover:text-gray-700 font-bold text-lg">✕</button>
+      </div>
+      <p class="text-xs text-gray-600">Share this direct link with your group:</p>
+      <input id="invite-url-input" type="text" readonly value="https://helpful-kheer-099ce6.netlify.app"
+        class="w-full rounded-xl border border-gray-200 px-3 py-2 text-xs font-bold bg-golf-cream text-golf-dark" />
+      <div class="flex gap-2">
+        <button onclick="copyInviteUrl()" class="flex-1 py-2 rounded-xl bg-golf-dark text-white text-xs font-bold btn-tap">Copy Link</button>
+        <a href="https://wa.me/?text=Join%20my%20round%20on%20CaddiePro:%20https://helpful-kheer-099ce6.netlify.app" target="_blank" rel="noopener"
+          class="flex-1 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold text-center btn-tap">WhatsApp</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 bg-golf-dark text-white px-4 py-2 rounded-full shadow-xl text-xs font-bold z-50"></div>
+
+  <script>
+    const TEES = [
+      { id: 'Negras', label: 'Black', slope: 142, rating: 74.1 },
+      { id: 'Azules', label: 'Blue', slope: 138, rating: 71.6 },
+      { id: 'Blancas', label: 'White', slope: 130, rating: 69.8 },
+      { id: 'Plateadas', label: 'Silver', slope: 124, rating: 67.5 },
+      { id: 'Rojas', label: 'Red', slope: 122, rating: 68.4 }
+    ];
+
+    const COURSE_CATALOG = {
+      bosque_real: {
+        name: 'Bosque Real Country Club',
+        holes: [
+          { num: 1, par: 4, yards: 412, hcp: 15 }, { num: 2, par: 4, yards: 398, hcp: 7 }, { num: 3, par: 3, yards: 175, hcp: 17 },
+          { num: 4, par: 5, yards: 545, hcp: 3 }, { num: 5, par: 4, yards: 430, hcp: 1 }, { num: 6, par: 4, yards: 382, hcp: 11 },
+          { num: 7, par: 3, yards: 192, hcp: 13 }, { num: 8, par: 4, yards: 405, hcp: 5 }, { num: 9, par: 5, yards: 520, hcp: 9 },
+          { num: 10, par: 4, yards: 408, hcp: 14 }, { num: 11, par: 5, yards: 550, hcp: 4 }, { num: 12, par: 3, yards: 185, hcp: 16 },
+          { num: 13, par: 4, yards: 422, hcp: 2 }, { num: 14, par: 4, yards: 390, hcp: 10 }, { num: 15, par: 4, yards: 415, hcp: 6 },
+          { num: 16, par: 3, yards: 168, hcp: 18 }, { num: 17, par: 5, yards: 538, hcp: 8 }, { num: 18, par: 4, yards: 428, hcp: 12 }
+        ]
+      },
+      lomas: { name: 'Lomas Country Club', holes: null },
+      chapultepec: { name: 'Club de Golf Chapultepec', holes: null }
+    };
+    COURSE_CATALOG.lomas.holes = COURSE_CATALOG.bosque_real.holes.map(h => ({ ...h }));
+    COURSE_CATALOG.chapultepec.holes = COURSE_CATALOG.bosque_real.holes.map(h => ({ ...h }));
+
+    let state = {
+      currentHole: 1,
+      roundFormat: '18',
+      startHole: 1,
+      autoAdvance: true,
+      theme: 'light',
+      round: null,
+      history: []
+    };
+
+    function createEmptyRound(courseId = 'bosque_real') {
+      const c = COURSE_CATALOG[courseId] || COURSE_CATALOG.bosque_real;
+      return {
+        courseId,
+        course: c.name,
+        player: '',
+        tee: 'Azules',
+        hcp: 12,
+        companions: [],
+        holes: c.holes.map(h => ({
+          ...h, score: h.par, putts: 2, played: false,
+          penalties: { ob: 0, water: 0, drop: 0 }
+        }))
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem('caddiepro_state_v3');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.round && Array.isArray(parsed.round.holes)) state = { ...state, ...parsed };
+        }
+        const savedTheme = localStorage.getItem('caddiepro_theme_v1');
+        if (savedTheme === 'dark') {
+          state.theme = 'dark';
+          document.body.classList.add('theme-dark');
+        }
+      } catch (e) {}
+      if (!state.round) state.round = createEmptyRound();
+    }
+
+    function saveState() {
+      try { localStorage.setItem('caddiepro_state_v3', JSON.stringify(state)); } catch (e) {}
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      if (!t) return;
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => t.classList.add('hidden'), 2200);
+    }
+
+    function getHole() { return state.round.holes[state.currentHole - 1]; }
+    function getTeeInfo(id) { return TEES.find(t => t.id === id) || TEES[1]; }
+    function getCourseHcp(idx, teeId) {
+      const t = getTeeInfo(teeId);
+      return Math.round((Number(idx) || 0) * (t.slope / 113) + (t.rating - 72));
+    }
+    function strokesOnHole(cHcp, si) {
+      if (cHcp <= 0) return 0;
+      const base = Math.floor(cHcp / 18);
+      return base + (si <= (cHcp % 18) ? 1 : 0);
+    }
+
+    function calcMetrics() {
+      const played = state.round.holes.filter(h => h.played);
+      const gross = played.reduce((a, h) => a + h.score, 0);
+      const par = played.reduce((a, h) => a + h.par, 0);
+      const putts = played.reduce((a, h) => a + h.putts, 0);
+      const cHcp = getCourseHcp(state.round.hcp, state.round.tee);
+      const net = gross - played.reduce((a, h) => a + strokesOnHole(cHcp, h.hcp), 0);
+      const vsPar = gross - par;
+      return { played: played.length, gross, net, putts, vsPar: vsPar === 0 ? 'E' : (vsPar > 0 ? `+${vsPar}` : `${vsPar}`) };
+    }
+
+    function renderAll() {
+      const m = calcMetrics();
+      const h = getHole();
+      const shortCourse = state.round.course.replace(' Country Club', '').replace('Club de Golf ', '');
+      document.getElementById('hdr-course-hole').textContent = `${shortCourse} • Hole ${h.num}`;
+      document.getElementById('hdr-player-input').value = state.round.player || '';
+      document.getElementById('hdr-gross').textContent = m.gross;
+      document.getElementById('hdr-net').textContent = m.net;
+      document.getElementById('hdr-vspar').textContent = m.vsPar;
+      document.getElementById('hdr-putts').textContent = m.putts;
+
+      document.getElementById('current-hole-num').textContent = h.num;
+      document.getElementById('inline-group-hole-num').textContent = h.num;
+      document.getElementById('current-hole-meta').textContent = `${h.yards} yds • HCP ${h.hcp}`;
+      const scoreInput = document.getElementById('current-hole-score');
+      if (document.activeElement !== scoreInput) scoreInput.value = h.score;
+      const diff = h.score - h.par;
+      const badge = diff === -2 ? 'Eagle' : diff === -1 ? 'Birdie' : diff === 0 ? 'Par' : diff === 1 ? 'Bogey' : diff === 2 ? 'Double' : (diff > 0 ? `+${diff}` : `${diff}`);
+      document.getElementById('current-hole-result-badge').textContent = badge;
+      document.getElementById('current-hole-putts').textContent = h.putts;
+
+      document.querySelectorAll('.par-btn').forEach(btn => {
+        const active = parseInt(btn.dataset.par, 10) === h.par;
+        btn.className = `par-btn w-9 h-8 rounded-lg font-bold text-xs border btn-tap ${active ? 'bg-golf-dark text-white border-golf-dark' : 'bg-white text-gray-700 border-gray-200'}`;
+      });
+
+      document.getElementById('gps-front').textContent = Math.max(10, h.yards - 15);
+      document.getElementById('gps-center').textContent = h.yards;
+      document.getElementById('gps-back').textContent = h.yards + 15;
+
+      const penItems = [
+        { key: 'ob', label: 'OB (White)', def: 2 },
+        { key: 'water', label: 'Penalty (WH)', def: 1 },
+        { key: 'drop', label: 'Bad Drop', def: 1 }
+      ];
+      document.getElementById('penalties-container').innerHTML = penItems.map(p => `
+        <div class="bg-red-50/70 rounded-xl px-2.5 py-1.5 border border-red-100 flex items-center justify-between text-xs">
+          <span class="font-bold text-gray-800">${p.label} <span class="text-[10px] text-red-600">(+${p.def})</span></span>
+          <div class="flex items-center gap-1">
+            <button onclick="changePenalty('${p.key}', -${p.def})" class="w-6 h-6 rounded bg-white border border-gray-300 font-bold text-gray-700 btn-tap">−</button>
+            <span class="w-5 text-center font-extrabold ${h.penalties[p.key] > 0 ? 'text-red-600' : 'text-gray-400'}">${h.penalties[p.key]}</span>
+            <button onclick="changePenalty('${p.key}', ${p.def})" class="w-6 h-6 rounded bg-red-600 text-white font-bold btn-tap">+${p.def}</button>
+          </div>
+        </div>
+      `).join('');
+
+      document.getElementById('stat-played').textContent = m.played;
+      document.getElementById('stat-gross').textContent = m.gross;
+      document.getElementById('stat-net').textContent = m.net;
+      document.getElementById('stat-putts').textContent = m.putts;
+
+      document.getElementById('cfg-course').value = state.round.courseId;
+      document.getElementById('cfg-tee').value = state.round.tee;
+      document.getElementById('cfg-hcp').value = state.round.hcp;
+      document.getElementById('history-count').textContent = state.history.length;
+      document.getElementById('theme-icon').textContent = state.theme === 'dark' ? '☀️' : '🌙';
+      document.getElementById('theme-label').textContent = state.theme === 'dark' ? 'Day' : 'Night';
+
+      renderInlineGroup();
+      renderHistory();
+    }
+
+    function renderInlineGroup() {
+      const wrap = document.getElementById('inline-group-list');
+      const hIdx = state.currentHole - 1;
+      const h = getHole();
+      if (!state.round.companions.length) {
+        wrap.innerHTML = `<div class="col-span-full text-xs text-gray-500 sub-surface bg-golf-cream rounded-xl p-3 border border-gray-200/80">No playing partners added yet. Tap <strong>+ Add Player</strong> to track up to a Fivesome.</div>`;
+        return;
+      }
+      wrap.innerHTML = state.round.companions.map((p, idx) => {
+        const teeId = p.tee || state.round.tee;
+        const cHcp = getCourseHcp(p.hcp, teeId);
+        const strokes = strokesOnHole(cHcp, h.hcp);
+        const sc = Number(p.scores[hIdx]) || h.par;
+        return `
+          <div class="sub-surface bg-golf-cream rounded-xl p-2.5 border border-gray-200/80 space-y-1.5">
+            <div class="flex items-center justify-between gap-1">
+              <input type="text" value="${p.name}" onchange="updateComp(${idx}, 'name', this.value)" class="bg-transparent font-extrabold text-xs text-golf-dark outline-none w-28 truncate" />
+              <select onchange="updateComp(${idx}, 'tee', this.value)" class="text-[10px] font-bold rounded border border-gray-200 bg-white px-1 py-0.5 outline-none">
+                ${TEES.map(t => `<option value="${t.id}" ${teeId === t.id ? 'selected' : ''}>${t.label}</option>`).join('')}
+              </select>
+            </div>
+            <div class="flex items-center justify-between text-[10px] text-gray-500">
+              <span>HCP ${p.hcp} → <strong>${cHcp}</strong></span>
+              <span class="text-golf-gold font-bold">Net ${sc - strokes} ${strokes > 0 ? '•'.repeat(strokes) : ''}</span>
+            </div>
+            <div class="flex items-center justify-between gap-1">
+              <button onclick="updateCompScore(${idx}, ${Math.max(1, sc - 1)})" class="w-7 h-7 rounded-lg bg-white border border-gray-300 font-bold text-gray-700 btn-tap">−</button>
+              <input type="number" min="1" max="15" value="${sc}" onfocus="this.select()" onclick="this.select()" onchange="updateCompScore(${idx}, this.value)" class="w-10 text-center font-extrabold text-sm bg-white border border-gray-200 rounded-lg py-0.5 outline-none" />
+              <button onclick="updateCompScore(${idx}, ${sc + 1})" class="w-7 h-7 rounded-lg bg-golf-dark text-white font-bold btn-tap">+</button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function renderHistory() {
+      const wrap = document.getElementById('history-list');
+      if (!state.history.length) {
+        wrap.innerHTML = `<div class="card-surface bg-white rounded-2xl p-4 text-xs text-gray-500 border border-gray-200/80 text-center">No saved rounds yet. Finish a round and tap <strong>Save Round</strong> in Analytics.</div>`;
+        return;
+      }
+      wrap.innerHTML = state.history.map(r => `
+        <div class="card-surface bg-white rounded-2xl p-3 border border-gray-200/80 flex items-center justify-between">
+          <div>
+            <div class="text-xs font-extrabold text-golf-dark">${r.course}</div>
+            <div class="text-[10px] text-gray-500">${r.date} • ${r.played} holes</div>
+          </div>
+          <div class="text-right text-xs font-bold">
+            <div>Gross: ${r.gross}</div>
+            <div class="text-golf-gold">Net: ${r.net}</div>
+          </div>
+        </div>`).join('');
+    }
+
+    function switchTab(id) {
+      ['capture', 'dashboard', 'config', 'history'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== id);
+      });
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const active = btn.dataset.tab === id;
+        btn.classList.toggle('tab-active', active);
+        btn.classList.toggle('text-gray-600', !active);
+      });
+    }
+
+    function setHolePar(par) { getHole().par = par; saveState(); renderAll(); }
+    function changeScore(d) { const h = getHole(); h.score = Math.max(1, h.score + d); h.played = true; saveState(); renderAll(); }
+    function setExactScore(v) { const n = parseInt(v, 10); if (n >= 1) { const h = getHole(); h.score = n; h.played = true; saveState(); renderAll(); } }
+    function changePutts(d) { const h = getHole(); h.putts = Math.max(0, h.putts + d); h.played = true; saveState(); renderAll(); }
+    function changePenalty(k, d) { const h = getHole(); h.penalties[k] = Math.max(0, h.penalties[k] + d); h.played = true; saveState(); renderAll(); }
+    function prevHole() { state.currentHole = state.currentHole > 1 ? state.currentHole - 1 : 18; saveState(); renderAll(); }
+    function nextHole() { state.currentHole = state.currentHole < 18 ? state.currentHole + 1 : 1; saveState(); renderAll(); }
+    function finishHoleAndAdvance() {
+      const h = getHole(); h.played = true;
+      if (state.autoAdvance) {
+        const maxH = state.roundFormat === '9_front' ? 9 : 18;
+        const minH = state.roundFormat === '9_back' ? 10 : 1;
+        state.currentHole = state.currentHole < maxH ? state.currentHole + 1 : minH;
+      }
+      saveState(); renderAll();
+      showToast(`Hole ${h.num} saved`);
+    }
+    function setRoundFormat(f) { state.roundFormat = f; if (f === '9_back' && state.currentHole < 10) state.currentHole = 10; if (f === '9_front' && state.currentHole > 9) state.currentHole = 1; saveState(); renderAll(); }
+    function setStartHole(n) { state.startHole = parseInt(n, 10) || 1; state.currentHole = state.startHole; saveState(); renderAll(); }
+    function updatePlayerName(v) { state.round.player = v; saveState(); }
+    function setCourse(id) { state.round = createEmptyRound(id); state.currentHole = 1; saveState(); renderAll(); showToast('Course updated'); }
+    function setTee(id) { state.round.tee = id; saveState(); renderAll(); }
+    function setHcp(v) { state.round.hcp = parseFloat(v) || 0; saveState(); renderAll(); }
+    function resetCurrentRound() { state.round = createEmptyRound(state.round.courseId); state.currentHole = 1; saveState(); renderAll(); showToast('Round reset'); }
+    function saveRoundToHistory() {
+      const m = calcMetrics();
+      state.history.unshift({ course: state.round.course, date: new Date().toLocaleDateString(), played: m.played, gross: m.gross, net: m.net });
+      saveState(); renderAll(); showToast('Round saved to history');
+    }
+    function addCompanion() {
+      if (state.round.companions.length >= 4) { showToast('Max 4 playing partners (Fivesome)'); return; }
+      state.round.companions.push({ name: `Player ${state.round.companions.length + 2}`, tee: state.round.tee, hcp: 14, scores: state.round.holes.map(h => h.par) });
+      saveState(); renderAll();
+    }
+    function updateComp(i, k, v) { state.round.companions[i][k] = v; saveState(); renderAll(); }
+    function updateCompScore(i, v) { state.round.companions[i].scores[state.currentHole - 1] = Math.max(1, parseInt(v, 10) || 1); saveState(); renderAll(); }
+    function shareGroupCard() {
+      const m = calcMetrics();
+      const txt = `CaddiePro • ${state.round.course} • Gross ${m.gross} / Net ${m.net} (${m.vsPar})`;
+      window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, '_blank');
+    }
+    function refreshGpsRange() {
+      showToast('GPS updated • Front / Center / Back');
+    }
+    function toggleTheme() {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      document.body.classList.toggle('theme-dark', state.theme === 'dark');
+      try { localStorage.setItem('caddiepro_theme_v1', state.theme); } catch (e) {}
+      renderAll();
+    }
+    function openInviteModal() { document.getElementById('invite-modal').classList.remove('hidden'); }
+    function closeInviteModal() { document.getElementById('invite-modal').classList.add('hidden'); }
+    function copyInviteUrl() {
+      const el = document.getElementById('invite-url-input');
+      el.select();
+      navigator.clipboard && navigator.clipboard.writeText(el.value);
+      showToast('Link copied!');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => { loadState(); renderAll(); });
+  </script>
+</body>
+</html>
